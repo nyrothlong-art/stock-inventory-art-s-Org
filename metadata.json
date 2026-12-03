@@ -1,0 +1,8 @@
+{
+  "name": "Stock Inventory",
+  "description": "Multi-branch warehouse inventory, continuous QR/barcode scanning, delivery dispatch, provincial shipping receipts, auditing, returns, Telegram alerts, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

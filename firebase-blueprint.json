@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Tracked warehouse parcel/item across intake, opening, delivery dispatch, delivered, and provincial shipping stages.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "description": "Scanned QR or Barcode tracking identifier" },
+        "branch": { "type": "string", "description": "Assigned warehouse branch name" },
+        "status": {
+          "type": "string",
+          "enum": ["IN_STOCK", "OPENED", "DISPATCHED", "DELIVERED", "PROVINCE"],
+          "description": "Current lifecycle status"
+        },
+        "carrier": { "type": "string", "description": "Assigned delivery or provincial carrier" },
+        "photoBase64": { "type": "string", "description": "Optional compressed JPEG camera snapshot in base64" },
+        "inDate": { "type": "string", "description": "Stock-in date YYYY-MM-DD" },
+        "inBy": { "type": "string", "description": "Operator name who scanned stock-in" },
+        "inTime": { "type": "string", "description": "Stock-in timestamp text" },
+        "openDate": { "type": "string", "description": "Optional stock-out/open date YYYY-MM-DD" },
+        "openBy": { "type": "string", "description": "Optional operator name for stock-out" },
+        "openTime": { "type": "string", "description": "Optional stock-out timestamp text" },
+        "dispatchDate": { "type": "string", "description": "Optional delivery dispatch date YYYY-MM-DD" },
+        "dispatchBy": { "type": "string", "description": "Optional operator name for dispatch" },
+        "dispatchTime": { "type": "string", "description": "Optional dispatch timestamp text" },
+        "deliveredDate": { "type": "string", "description": "Optional delivered date YYYY-MM-DD" },
+        "deliveredBy": { "type": "string", "description": "Optional operator name for delivery completion" },
+        "deliveredTime": { "type": "string", "description": "Optional delivery completion timestamp text" },
+        "provinceCompany": { "type": "string", "description": "Optional provincial shipping company" },
+        "provinceDest": { "type": "string", "description": "Optional provincial destination" },
+        "provinceReceiverPhone": { "type": "string", "description": "Optional receiver phone" },
+        "provinceSenderPhone": { "type": "string", "description": "Optional sender phone" },
+        "provinceBatchId": { "type": "string", "description": "Optional provincial shipment batch code" },
+        "auditNote": { "type": "string", "description": "Optional physical stock audit note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update (FieldValue.serverTimestamp())" }
+      },
+      "required": ["trackingCode", "branch", "status", "carrier", "inDate", "inBy", "inTime", "createdAt", "updatedAt"]
+    },
+    "ProvinceShipment": {
+      "title": "ProvinceShipment",
+      "description": "Batch provincial shipping record with receipt barcode and accumulated tracking list.",
+      "type": "object",
+      "properties": {
+        "batchCode": { "type": "string", "description": "Unique CODE128 batch identifier" },
+        "company": { "type": "string", "description": "Provincial shipping carrier" },
+        "receiverPhone": { "type": "string", "description": "Receiver phone number" },
+        "senderPhone": { "type": "string", "description": "Sender phone number" },
+        "destination": { "type": "string", "description": "Destination province or city" },
+        "branch": { "type": "string", "description": "Originating warehouse branch" },
+        "trackingCodes": { "type": "array", "description": "List of tracking codes in this shipment batch" },
+        "packageCount": { "type": "integer", "description": "Number of packages in batch" },
+        "createdDate": { "type": "string", "description": "YYYY-MM-DD" },
+        "createdTime": { "type": "string", "description": "Formatted timestamp" },
+        "createdBy": { "type": "string", "description": "Operator name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["batchCode", "company", "receiverPhone", "senderPhone", "destination", "branch", "trackingCodes", "packageCount", "createdDate", "createdTime", "createdBy", "createdAt"]
+    },
+    "WarehouseReturn": {
+      "title": "WarehouseReturn",
+      "description": "Returned warehouse parcel log with reason, location, and optional photo evidence.",
+      "type": "object",
+      "properties": {
+        "branch": { "type": "string" },
+        "trackingCode": { "type": "string" },
+        "reason": { "type": "string" },
+        "warehouseLocation": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "recordedBy": { "type": "string" },
+        "recordedDate": { "type": "string" },
+        "recordedTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["branch", "trackingCode", "reason", "warehouseLocation", "recordedBy", "recordedDate", "recordedTime", "createdAt"]
+    },
+    "CustomerIssue": {
+      "title": "CustomerIssue",
+      "description": "Customer complaint/issue log with category, notes, and optional photo evidence.",
+      "type": "object",
+      "properties": {
+        "branch": { "type": "string" },
+        "trackingCode": { "type": "string" },
+        "category": { "type": "string", "enum": ["DAMAGED", "WRONG_COLOR", "WRONG_SIZE", "OTHER"] },
+        "notes": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "recordedBy": { "type": "string" },
+        "recordedDate": { "type": "string" },
+        "recordedTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["branch", "trackingCode", "category", "notes", "recordedBy", "recordedDate", "recordedTime", "createdAt"]
+    },
+    "AuditRecord": {
+      "title": "AuditRecord",
+      "description": "Physical stock audit scan verification result.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string" },
+        "branch": { "type": "string" },
+        "result": { "type": "string", "enum": ["VERIFIED", "WARNING", "MISSING"] },
+        "inventoryStatus": { "type": "string" },
+        "auditorName": { "type": "string" },
+        "auditDate": { "type": "string" },
+        "auditTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingCode", "branch", "result", "inventoryStatus", "auditorName", "auditDate", "auditTime", "createdAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Workspace staff operator profile with branch assignment, role, and approval status.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "branch": { "type": "string" },
+        "role": { "type": "string" },
+        "approvalStatus": { "type": "string", "enum": ["APPROVED", "PENDING", "REJECTED"] },
+        "pinCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "username", "email", "branch", "role", "approvalStatus", "pinCode", "createdAt", "updatedAt"]
+    },
+    "WorkspaceConfig": {
+      "title": "WorkspaceConfig",
+      "description": "Multi-branch master lists, Telegram bot configuration, UI preferences, and app branding.",
+      "type": "object",
+      "properties": {
+        "appTitle": { "type": "string" },
+        "adminPin": { "type": "string" },
+        "branches": { "type": "array" },
+        "deliveryCarriers": { "type": "array" },
+        "provincialCompanies": { "type": "array" },
+        "customRoles": { "type": "array" },
+        "telegramEnabled": { "type": "boolean" },
+        "telegramBotToken": { "type": "string" },
+        "telegramGroupEntries": { "type": "array" },
+        "languageCode": { "type": "string", "enum": ["km", "en"] },
+        "darkThemeEnabled": { "type": "boolean" },
+        "voiceMuted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appTitle", "adminPin", "branches", "deliveryCarriers", "provincialCompanies", "customRoles", "telegramEnabled", "telegramBotToken", "telegramGroupEntries", "languageCode", "darkThemeEnabled", "voiceMuted", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/inventory_items/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "User-scoped warehouse inventory items"
+    },
+    "/users/{userId}/province_shipments/{shipmentId}": {
+      "schema": { "$ref": "#/entities/ProvinceShipment" },
+      "description": "User-scoped provincial shipping batch receipts"
+    },
+    "/users/{userId}/warehouse_returns/{returnId}": {
+      "schema": { "$ref": "#/entities/WarehouseReturn" },
+      "description": "User-scoped warehouse return records"
+    },
+    "/users/{userId}/customer_issues/{issueId}": {
+      "schema": { "$ref": "#/entities/CustomerIssue" },
+      "description": "User-scoped customer issue logs"
+    },
+    "/users/{userId}/audit_records/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditRecord" },
+      "description": "User-scoped physical stock audit scans"
+    },
+    "/users/{userId}/staff_members/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "User-scoped branch staff profiles and pending approvals"
+    },
+    "/users/{userId}/workspace/{configId}": {
+      "schema": { "$ref": "#/entities/WorkspaceConfig" },
+      "description": "User-scoped workspace master lists and integration settings"
+    }
+  }
+}

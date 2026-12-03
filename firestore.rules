@@ -1,0 +1,279 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isReqStr(data, key, minLen, maxLen) {
+      return (key in data) && data[key] is string && data[key].size() >= minLen && data[key].size() <= maxLen;
+    }
+
+    function isBoundedStrList(data, key, minCount, maxCount) {
+      return (key in data) &&
+             data[key] is list &&
+             data[key].size() >= minCount &&
+             data[key].size() <= maxCount &&
+             (data[key].size() == 0 || data[key][0] is string);
+    }
+
+    function isValidInventoryStatus(status) {
+      return status in ['IN_STOCK', 'OPENED', 'DISPATCHED', 'DELIVERED', 'PROVINCE'];
+    }
+
+    function isValidInventoryItem(data) {
+      return isReqStr(data, 'trackingCode', 1, 128) &&
+             isReqStr(data, 'branch', 1, 64) &&
+             isReqStr(data, 'status', 1, 32) && isValidInventoryStatus(data.status) &&
+             isReqStr(data, 'carrier', 0, 64) &&
+             isOptStr(data, 'photoBase64', 250000) &&
+             isReqStr(data, 'inDate', 1, 20) &&
+             isReqStr(data, 'inBy', 1, 80) &&
+             isReqStr(data, 'inTime', 1, 40) &&
+             isOptStr(data, 'openDate', 20) &&
+             isOptStr(data, 'openBy', 80) &&
+             isOptStr(data, 'openTime', 40) &&
+             isOptStr(data, 'dispatchDate', 20) &&
+             isOptStr(data, 'dispatchBy', 80) &&
+             isOptStr(data, 'dispatchTime', 40) &&
+             isOptStr(data, 'deliveredDate', 20) &&
+             isOptStr(data, 'deliveredBy', 80) &&
+             isOptStr(data, 'deliveredTime', 40) &&
+             isOptStr(data, 'provinceCompany', 64) &&
+             isOptStr(data, 'provinceDest', 120) &&
+             isOptStr(data, 'provinceReceiverPhone', 32) &&
+             isOptStr(data, 'provinceSenderPhone', 32) &&
+             isOptStr(data, 'provinceBatchId', 64) &&
+             isOptStr(data, 'auditNote', 200);
+    }
+
+    function isValidProvinceShipment(data) {
+      return isReqStr(data, 'batchCode', 1, 64) &&
+             isReqStr(data, 'company', 1, 64) &&
+             isReqStr(data, 'receiverPhone', 1, 32) &&
+             isReqStr(data, 'senderPhone', 0, 32) &&
+             isReqStr(data, 'destination', 1, 120) &&
+             isReqStr(data, 'branch', 1, 64) &&
+             isBoundedStrList(data, 'trackingCodes', 1, 200) &&
+             ('packageCount' in data) && data.packageCount is int && data.packageCount >= 1 && data.packageCount <= 500 &&
+             isReqStr(data, 'createdDate', 1, 20) &&
+             isReqStr(data, 'createdTime', 1, 40) &&
+             isReqStr(data, 'createdBy', 1, 80);
+    }
+
+    function isValidWarehouseReturn(data) {
+      return isReqStr(data, 'branch', 1, 64) &&
+             isReqStr(data, 'trackingCode', 1, 128) &&
+             isReqStr(data, 'reason', 1, 300) &&
+             isReqStr(data, 'warehouseLocation', 0, 120) &&
+             isOptStr(data, 'photoBase64', 250000) &&
+             isReqStr(data, 'recordedBy', 1, 80) &&
+             isReqStr(data, 'recordedDate', 1, 20) &&
+             isReqStr(data, 'recordedTime', 1, 40);
+    }
+
+    function isValidCustomerIssue(data) {
+      return isReqStr(data, 'branch', 1, 64) &&
+             isReqStr(data, 'trackingCode', 1, 128) &&
+             isReqStr(data, 'category', 1, 32) &&
+             data.category in ['DAMAGED', 'WRONG_COLOR', 'WRONG_SIZE', 'OTHER'] &&
+             isReqStr(data, 'notes', 0, 400) &&
+             isOptStr(data, 'photoBase64', 250000) &&
+             isReqStr(data, 'recordedBy', 1, 80) &&
+             isReqStr(data, 'recordedDate', 1, 20) &&
+             isReqStr(data, 'recordedTime', 1, 40);
+    }
+
+    function isValidAuditRecord(data) {
+      return isReqStr(data, 'trackingCode', 1, 128) &&
+             isReqStr(data, 'branch', 1, 64) &&
+             isReqStr(data, 'result', 1, 24) &&
+             data.result in ['VERIFIED', 'WARNING', 'MISSING'] &&
+             isReqStr(data, 'inventoryStatus', 0, 32) &&
+             isReqStr(data, 'auditorName', 1, 80) &&
+             isReqStr(data, 'auditDate', 1, 20) &&
+             isReqStr(data, 'auditTime', 1, 40);
+    }
+
+    function isValidStaffMember(data) {
+      return isReqStr(data, 'fullName', 1, 80) &&
+             isReqStr(data, 'username', 1, 40) &&
+             isReqStr(data, 'email', 0, 120) &&
+             isReqStr(data, 'branch', 1, 64) &&
+             isReqStr(data, 'role', 1, 40) &&
+             isReqStr(data, 'approvalStatus', 1, 20) &&
+             data.approvalStatus in ['APPROVED', 'PENDING', 'REJECTED'] &&
+             isReqStr(data, 'pinCode', 0, 20);
+    }
+
+    function isValidWorkspaceConfig(data) {
+      return isReqStr(data, 'appTitle', 1, 80) &&
+             isReqStr(data, 'adminPin', 1, 20) &&
+             isBoundedStrList(data, 'branches', 1, 50) &&
+             isBoundedStrList(data, 'deliveryCarriers', 1, 50) &&
+             isBoundedStrList(data, 'provincialCompanies', 1, 50) &&
+             isBoundedStrList(data, 'customRoles', 1, 30) &&
+             ('telegramEnabled' in data) && data.telegramEnabled is bool &&
+             isReqStr(data, 'telegramBotToken', 0, 200) &&
+             isBoundedStrList(data, 'telegramGroupEntries', 0, 30) &&
+             isReqStr(data, 'languageCode', 2, 5) && data.languageCode in ['km', 'en'] &&
+             ('darkThemeEnabled' in data) && data.darkThemeEnabled is bool &&
+             ('voiceMuted' in data) && data.voiceMuted is bool;
+    }
+
+    match /users/{userId}/inventory_items/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll(['trackingCode', 'branch', 'status', 'carrier', 'inDate', 'inBy', 'inTime', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'trackingCode', 'branch', 'status', 'carrier', 'photoBase64',
+                         'inDate', 'inBy', 'inTime',
+                         'openDate', 'openBy', 'openTime',
+                         'dispatchDate', 'dispatchBy', 'dispatchTime',
+                         'deliveredDate', 'deliveredBy', 'deliveredTime',
+                         'provinceCompany', 'provinceDest', 'provinceReceiverPhone', 'provinceSenderPhone', 'provinceBatchId',
+                         'auditNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidInventoryItem(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       isValidInventoryItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().trackingCode == existing().trackingCode &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'branch', 'status', 'carrier', 'photoBase64',
+                         'openDate', 'openBy', 'openTime',
+                         'dispatchDate', 'dispatchBy', 'dispatchTime',
+                         'deliveredDate', 'deliveredBy', 'deliveredTime',
+                         'provinceCompany', 'provinceDest', 'provinceReceiverPhone', 'provinceSenderPhone', 'provinceBatchId',
+                         'auditNote', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    match /users/{userId}/province_shipments/{shipmentId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(shipmentId);
+      allow create: if isOwner(userId) &&
+                       isValidId(shipmentId) &&
+                       incoming().keys().hasAll(['batchCode', 'company', 'receiverPhone', 'senderPhone', 'destination', 'branch', 'trackingCodes', 'packageCount', 'createdDate', 'createdTime', 'createdBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['batchCode', 'company', 'receiverPhone', 'senderPhone', 'destination', 'branch', 'trackingCodes', 'packageCount', 'createdDate', 'createdTime', 'createdBy', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidProvinceShipment(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(shipmentId);
+    }
+
+    match /users/{userId}/warehouse_returns/{returnId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(returnId);
+      allow create: if isOwner(userId) &&
+                       isValidId(returnId) &&
+                       incoming().keys().hasAll(['branch', 'trackingCode', 'reason', 'warehouseLocation', 'recordedBy', 'recordedDate', 'recordedTime', 'createdAt']) &&
+                       incoming().keys().hasOnly(['branch', 'trackingCode', 'reason', 'warehouseLocation', 'photoBase64', 'recordedBy', 'recordedDate', 'recordedTime', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidWarehouseReturn(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(returnId);
+    }
+
+    match /users/{userId}/customer_issues/{issueId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(issueId);
+      allow create: if isOwner(userId) &&
+                       isValidId(issueId) &&
+                       incoming().keys().hasAll(['branch', 'trackingCode', 'category', 'notes', 'recordedBy', 'recordedDate', 'recordedTime', 'createdAt']) &&
+                       incoming().keys().hasOnly(['branch', 'trackingCode', 'category', 'notes', 'photoBase64', 'recordedBy', 'recordedDate', 'recordedTime', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidCustomerIssue(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(issueId);
+    }
+
+    match /users/{userId}/audit_records/{auditId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(auditId);
+      allow create: if isOwner(userId) &&
+                       isValidId(auditId) &&
+                       incoming().keys().hasAll(['trackingCode', 'branch', 'result', 'inventoryStatus', 'auditorName', 'auditDate', 'auditTime', 'createdAt']) &&
+                       incoming().keys().hasOnly(['trackingCode', 'branch', 'result', 'inventoryStatus', 'auditorName', 'auditDate', 'auditTime', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidAuditRecord(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(auditId);
+    }
+
+    match /users/{userId}/staff_members/{staffId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(staffId);
+      allow create: if isOwner(userId) &&
+                       isValidId(staffId) &&
+                       incoming().keys().hasAll(['fullName', 'username', 'email', 'branch', 'role', 'approvalStatus', 'pinCode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['fullName', 'username', 'email', 'branch', 'role', 'approvalStatus', 'pinCode', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidStaffMember(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(staffId) &&
+                       isValidStaffMember(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'branch', 'role', 'approvalStatus', 'pinCode', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(staffId);
+    }
+
+    match /users/{userId}/workspace/{configId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(configId);
+      allow create: if isOwner(userId) &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['appTitle', 'adminPin', 'branches', 'deliveryCarriers', 'provincialCompanies', 'customRoles', 'telegramEnabled', 'telegramBotToken', 'telegramGroupEntries', 'languageCode', 'darkThemeEnabled', 'voiceMuted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['appTitle', 'adminPin', 'branches', 'deliveryCarriers', 'provincialCompanies', 'customRoles', 'telegramEnabled', 'telegramBotToken', 'telegramGroupEntries', 'languageCode', 'darkThemeEnabled', 'voiceMuted', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidWorkspaceConfig(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(configId) &&
+                       isValidWorkspaceConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'appTitle', 'adminPin', 'branches', 'deliveryCarriers',
+                         'provincialCompanies', 'customRoles', 'telegramEnabled',
+                         'telegramBotToken', 'telegramGroupEntries', 'languageCode',
+                         'darkThemeEnabled', 'voiceMuted', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(configId);
+    }
+  }
+}

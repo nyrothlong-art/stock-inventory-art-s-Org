@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top face of warehouse parcel -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M54,28 L76,40 L54,52 L32,40 Z" />
+    <!-- Left face -->
+    <path
+        android:fillColor="#0891B2"
+        android:pathData="M32,40 L54,52 L54,78 L32,66 Z" />
+    <!-- Right face -->
+    <path
+        android:fillColor="#0E7490"
+        android:pathData="M76,40 L76,66 L54,78 L54,52 Z" />
+    <!-- Packing seal stripe on top face -->
+    <path
+        android:fillColor="#A5F3FC"
+        android:pathData="M43,34 L65,46 L60,48.7 L38,36.7 Z" />
+    <!-- Laser scan line across parcel -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M26,53 L82,53 L82,57 L26,57 Z" />
+</vector>
